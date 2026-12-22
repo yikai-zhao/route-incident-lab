@@ -25,6 +25,24 @@ class NativeSenderTests(unittest.TestCase):
         s=json.loads(x.stdout)
         self.assertEqual(s['successful_sendto'],50)
         self.assertIn('not receiver delivery',s['note'])
+    def test_burst_sender_actual_delivery(self):
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+            sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+        import time
+        receiver=subprocess.Popen([str(RECEIVER),'-',str(port),'1000','3000','4096','0','-','--rx=batch','--sink=none','--idle=spin'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+        try:
+            time.sleep(.15)
+            sender=subprocess.run([str(SENDER),str(port),'1000','10000','7','16'],capture_output=True,text=True,check=True)
+            out,err=receiver.communicate(timeout=5)
+            self.assertEqual(receiver.returncode,0,err)
+            self.assertEqual(json.loads(sender.stdout)['burst'],16)
+            r=json.loads(out)
+            self.assertEqual(r['processed'],1000)
+            self.assertEqual(r['forward_gap_events'],0)
+            self.assertGreaterEqual(r['queue_p999_us'],r['queue_p99_us'])
+            self.assertGreater(r['socket_receive_buffer_bytes'],0)
+        finally:
+            if receiver.poll() is None: receiver.kill();receiver.communicate()
     def test_real_receiver_both_modes(self):
         for idle in ('sleep','spin'):
             with self.subTest(idle=idle):

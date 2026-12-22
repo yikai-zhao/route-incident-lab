@@ -104,7 +104,7 @@ int run(int argc, char** argv) {
   }
   const std::string group=argv[1];
   const int port=static_cast<int>(parse(argv[2],1,65535));
-  const size_t target=static_cast<size_t>(parse(argv[3],1,200000));
+  const size_t target=static_cast<size_t>(parse(argv[3],1,1000000));
   const int timeout_ms=static_cast<int>(parse(argv[4],100,60000));
   const size_t capacity=static_cast<size_t>(parse(argv[5],2,65536));
   const int consumer_delay_us=static_cast<int>(parse(argv[6],0,100000));
@@ -116,6 +116,10 @@ int run(int argc, char** argv) {
   }
   Fd socket_fd(::socket(AF_INET,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0));
   if (socket_fd.fd<0) throw std::runtime_error("UDP socket failed");
+  int requested_rcvbuf=4*1024*1024;
+  ::setsockopt(socket_fd.fd,SOL_SOCKET,SO_RCVBUF,&requested_rcvbuf,sizeof(requested_rcvbuf));
+  int actual_rcvbuf=0; socklen_t actual_rcvbuf_size=sizeof(actual_rcvbuf);
+  if (::getsockopt(socket_fd.fd,SOL_SOCKET,SO_RCVBUF,&actual_rcvbuf,&actual_rcvbuf_size)<0) throw std::runtime_error("receive buffer query failed");
   int yes=1;
   ::setsockopt(socket_fd.fd,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
   const bool ts_enabled=::setsockopt(socket_fd.fd,SOL_SOCKET,SO_TIMESTAMPNS,&yes,sizeof(yes)) == 0;
@@ -356,6 +360,7 @@ int run(int argc, char** argv) {
            <<",\"voluntary_context_switches\":"<<usage.ru_nvcsw
            <<",\"involuntary_context_switches\":"<<usage.ru_nivcsw
            <<",\"max_rss_kib\":"<<usage.ru_maxrss
+           <<",\"socket_receive_buffer_bytes\":"<<actual_rcvbuf
            <<",\"received_datagrams\":"<<received
            <<",\"target\":"<<target<<",\"valid_frames\":"<<valid
            <<",\"malformed_frames\":"<<malformed<<",\"processed\":"<<consumer.processed
@@ -367,6 +372,8 @@ int run(int argc, char** argv) {
   if(consumer.queue_delay_us.empty()) std::cout<<"null";else std::cout<<percentile(consumer.queue_delay_us,.5);
   std::cout<<",\"queue_p99_us\":";
   if(consumer.queue_delay_us.empty()) std::cout<<"null";else std::cout<<percentile(consumer.queue_delay_us,.99);
+  std::cout<<",\"queue_p999_us\":";
+  if(consumer.queue_delay_us.empty()) std::cout<<"null";else std::cout<<percentile(consumer.queue_delay_us,.999);
   std::cout<<",\"streams\":"<<consumer.streams.size()
            <<",\"duplicate_events\":"<<consumer.duplicate
            <<",\"reordered_events\":"<<consumer.reordering
