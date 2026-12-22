@@ -66,12 +66,13 @@ struct Socket {
 
 int main(int argc, char** argv) {
   try {
-    if (argc < 4 || argc > 5)
-      throw std::invalid_argument("usage: udp_publisher PORT COUNT RATE_PPS [STREAM_ID]; 0 pps means unpaced; loopback-only");
+    if (argc < 4 || argc > 6)
+      throw std::invalid_argument("usage: udp_publisher PORT COUNT RATE_PPS [STREAM_ID] [BURST]; 0 pps means unpaced; loopback-only");
     const int port = static_cast<int>(number(argv[1], 1, 65535));
-    const uint64_t count = number(argv[2], 1, 200000);
+    const uint64_t count = number(argv[2], 1, 1000000);
     const uint64_t rate = number(argv[3], 0, 500000);
-    const uint32_t stream = argc == 5 ? static_cast<uint32_t>(number(argv[4], 0, 65535)) : 7;
+    const uint32_t stream = argc >= 5 ? static_cast<uint32_t>(number(argv[4], 0, 65535)) : 7;
+    const uint64_t burst = argc == 6 ? number(argv[5], 1, 64) : 1;
     Socket sock(::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0));
     if (sock.fd < 0) throw std::runtime_error("socket failed");
     sockaddr_in address{}; address.sin_family = AF_INET;
@@ -85,8 +86,8 @@ int main(int argc, char** argv) {
     const auto cpu_start = monotonic_ns(CLOCK_PROCESS_CPUTIME_ID);
     const auto start = monotonic_ns() + 5000000ULL; // fixed, measured 5ms readiness period
     for (uint64_t i = 0; i < count; ++i) {
-      const uint64_t deadline = rate ? start + (i * 1000000000ULL) / rate : start;
-      if (rate) wait_until(deadline);
+      const uint64_t deadline = rate ? start + ((i / burst) * burst * 1000000000ULL) / rate : start;
+      if (rate && i % burst == 0) wait_until(deadline);
       put64(frame + 8, i + 1);
       const ssize_t n = ::sendto(sock.fd, frame, sizeof(frame), 0,
                                   reinterpret_cast<const sockaddr*>(&address), sizeof(address));
@@ -102,7 +103,7 @@ int main(int argc, char** argv) {
     const auto elapsed_ns = first && last > first ? last - first : 0;
     const auto observed_rate = elapsed_ns ? (successful-1) * 1e9 / elapsed_ns : 0.;
     std::cout << "{\"engine\":\"udp_publisher_clock_nanosleep\",\"destination\":\"127.0.0.1\","
-              << "\"target_pps\":" << rate << ",\"attempted\":" << count
+              << "\"burst\":" << burst << ",\"target_pps\":" << rate << ",\"attempted\":" << count
               << ",\"successful_sendto\":" << successful << ",\"send_errors\":" << errors
               << ",\"achieved_sendto_pps\":" << observed_rate
               << ",\"first_to_last_send_ns\":" << elapsed_ns

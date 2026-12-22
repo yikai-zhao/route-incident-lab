@@ -1,0 +1,13 @@
+{
+  "scope": "localhost TCP with one-byte application acknowledgment; abortive client close; fresh independent listener cases, not route failures or FRR",
+  "attempts": 80000,
+  "handshakes": 17000,
+  "application_acks": 16000,
+  "server_greetings": 16000,
+  "episodes": 1250,
+  "correct": 1250,
+  "fault_episodes": 1000,
+  "control_episodes": 250,
+  "fault_correct": 1000,
+  "false_alarms": 0
+}

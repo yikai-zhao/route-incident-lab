@@ -5,6 +5,8 @@ Synthetic event fixtures exercise analysis only; real kernel snapshots are teste
 from __future__ import annotations
 
 import json
+import errno
+import socket
 import shutil
 import subprocess
 import sys
@@ -83,7 +85,18 @@ class RealKernelSnapshotTests(unittest.TestCase):
     def tearDownClass(cls):
         if hasattr(cls, 'temp'): cls.temp.cleanup()
 
+    def require_kernel_route_socket(self):
+        # Skip only an explicit OS denial of the exact socket family under test.
+        try:
+            with socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, socket.NETLINK_ROUTE):
+                pass
+        except OSError as exc:
+            if exc.errno in (errno.EPERM, errno.EACCES):
+                self.skipTest(f"RTNETLINK denied by host: {exc}")
+            raise
+
     def test_real_kernel_route_dump_readonly(self):
+        self.require_kernel_route_socket()
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / 'kernel.jsonl'
             result = subprocess.run([str(self.binary), '--watch-ms', '100', '--output', str(path)],
@@ -110,6 +123,7 @@ class RealKernelSnapshotTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
 
     def test_real_integrated_loopback_and_kernel_snapshot(self):
+        self.require_kernel_route_socket()
         epoll_binary = Path(self.temp.name) / 'epoll_connect_sampler'
         subprocess.run(['g++', '-std=c++17', '-O2', '-Wall', '-Wextra', '-Wpedantic',
                         str(ROOT / 'cpp/epoll_connect_sampler.cpp'), '-o', str(epoll_binary)], check=True)
