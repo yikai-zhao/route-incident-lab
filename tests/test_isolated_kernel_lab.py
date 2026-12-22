@@ -43,7 +43,8 @@ class IsolatedLabSafetyTests(unittest.TestCase):
                                 '--netlink', sys.executable],
                                capture_output=True, text=True, timeout=8, env=env)
             self.assertEqual(p.returncode, 2)
-            self.assertIn('refusing to modify host namespace', p.stderr)
+            self.assertIn('refusing to modify host namespace' if os.geteuid() == 0 else
+                          'must run as uid 0 *inside* an isolated user namespace', p.stderr)
 
 
 @unittest.skipUnless(os.environ.get('RIL_RUN_NETNS_LIVE') == '1',

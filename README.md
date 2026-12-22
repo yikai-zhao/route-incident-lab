@@ -1,8 +1,23 @@
 # Route Incident Lab
 
-A reproducible Linux networking lab for investigating **routing failures, packet-processing backpressure, and the latency/CPU cost of design choices**. It combines read-only routing-state capture, fault reproduction, and a small C++17 UDP data path. The aim is to explain *why* a failure happens, not to claim HFT-grade latency from loopback measurements.
+A Linux/C++17 lab for investigating networking failures, concurrent packet processing, and latency/CPU trade-offs using real sockets and reproducible controlled experiments.
 
-**2026-12-21 scale update:** [10M real TCP handshakes and application acknowledgments; 100M real UDP sends and 99.97M received; 1,250 endpoint fault/control cases](docs/LOCAL_SCALE_20261221.md). FRR remains blocked.
+[Local release validation](docs/RELEASE_VALIDATION_20261221.md)
+
+## Measured results
+
+| Experiment | Result |
+|---|---|
+| Concurrent TCP | 10,000,000 completed loopback handshakes and application acknowledgments |
+| Batched UDP | 100,000,000 sent; 99,967,530 received and processed |
+| Batch vs scalar | 58.5% fewer receive system calls per packet in paired trials |
+| TCP endpoint faults | 1,000/1,000 classified; 0/250 healthy controls flagged |
+| Static-route faults | Three documented Linux namespace runs with TCP/RTNETLINK evidence |
+
+[Scale experiment and commands](docs/LOCAL_SCALE_20261221.md) · [Paired receive benchmark](docs/UDP_SCALE_20261221.md) · [Static-route lab](docs/CORE_EVIDENCE_20261108.md)
+
+The data path uses nonblocking sockets, epoll, sendmmsg/recvmmsg and a bounded single-producer/single-consumer (SPSC) queue. The routing lab correlates kernel routing events with TCP outcomes.
+
 ## Dynamic BGP validation (2026-11-17)
 
 Real FRR/Containerlab BGP failover **has not been executed in this development environment**. A new [nine-trial local campaign with an independent evidence gate](docs/FRR_LIVE_CAMPAIGN.md) turns that gap into a reproducible operator procedure. The existing Linux static-route fault experiment must not be described as dynamic BGP reconvergence.
