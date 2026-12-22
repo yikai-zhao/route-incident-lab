@@ -27,6 +27,7 @@
 #include <thread>
 #include <vector>
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 using Clock = std::chrono::steady_clock;
@@ -72,11 +73,14 @@ double percentile(const std::vector<double>& values, double p) {
 struct StreamState {
   uint64_t highest=0;
   bool initialized=false;
-  std::deque<uint64_t> recent;
-  std::unordered_set<uint64_t> known;
+  std::array<uint64_t,4096> recent{};
+  size_t next=0, used=0;
+  bool contains(uint64_t seq) const {
+    // The normal increasing-sequence fast path never scans or allocates.
+    return std::find(recent.begin(),recent.begin()+used,seq)!=recent.begin()+used;
+  }
   void remember(uint64_t seq) {
-    recent.push_back(seq); known.insert(seq);
-    if (recent.size()>4096) {known.erase(recent.front());recent.pop_front();}
+    recent[next]=seq;next=(next+1)%recent.size();used=std::min(used+1,recent.size());
   }
 };
 struct ConsumerStats {
@@ -88,9 +92,10 @@ struct ConsumerStats {
 };
 
 int run(int argc, char** argv) {
-  if (argc < 8 || argc > 11) throw std::invalid_argument(
-    "usage: udp_pipeline GROUP_OR_DASH PORT DATAGRAM_COUNT TIMEOUT_MS CAPACITY CONSUMER_DELAY_US OUTPUT.jsonl [--rx=batch|scalar] [--sink=jsonl|none] [--idle=sleep|spin|eventfd]");
+  if (argc < 8 || argc > 12) throw std::invalid_argument(
+    "usage: udp_pipeline GROUP_OR_DASH PORT DATAGRAM_COUNT TIMEOUT_MS CAPACITY CONSUMER_DELAY_US OUTPUT.jsonl [--rx=batch|scalar] [--sink=jsonl|none] [--idle=sleep|spin|eventfd] [--rx-batch-size=1..64]");
   bool batch=true, write_jsonl=true, spin_wait=false, eventfd_wait=false;
+  int batch_size=16;
   for (int i=8;i<argc;++i) {
     const std::string flag=argv[i];
     if(flag=="--rx=batch") batch=true;
@@ -100,11 +105,12 @@ int run(int argc, char** argv) {
     else if(flag=="--idle=sleep") {spin_wait=false;eventfd_wait=false;}
     else if(flag=="--idle=spin") {spin_wait=true;eventfd_wait=false;}
     else if(flag=="--idle=eventfd") {spin_wait=false;eventfd_wait=true;}
+    else if(flag.rfind("--rx-batch-size=",0)==0) batch_size=static_cast<int>(parse(flag.c_str()+16,1,64));
     else throw std::invalid_argument("unknown receive/sink option: "+flag);
   }
   const std::string group=argv[1];
   const int port=static_cast<int>(parse(argv[2],1,65535));
-  const size_t target=static_cast<size_t>(parse(argv[3],1,1000000));
+  const size_t target=static_cast<size_t>(parse(argv[3],1,10000000));
   const int timeout_ms=static_cast<int>(parse(argv[4],100,60000));
   const size_t capacity=static_cast<size_t>(parse(argv[5],2,65536));
   const int consumer_delay_us=static_cast<int>(parse(argv[6],0,100000));
@@ -211,7 +217,7 @@ int run(int argc, char** argv) {
         auto& state=consumer.streams[packet.stream_id];
         if(!state.initialized) { state.initialized=true;state.highest=packet.seq;
           state.remember(packet.seq);++consumer.first; }
-        else if(state.known.count(packet.seq)) { kind="duplicate"; ++consumer.duplicate; }
+        else if(packet.seq<=state.highest && state.contains(packet.seq)) { kind="duplicate"; ++consumer.duplicate; }
         else if(packet.seq < state.highest) { kind="out_of_order"; ++consumer.reordering;
           state.remember(packet.seq); }
         else { const uint64_t diff=packet.seq-state.highest;
@@ -252,13 +258,13 @@ int run(int argc, char** argv) {
   long long first_receive_cpu_ns=0;
   const auto cpu_start=cpu_ns(CLOCK_PROCESS_CPUTIME_ID);
   const auto deadline=Clock::now()+std::chrono::milliseconds(timeout_ms);
-  constexpr int RX_BATCH_MAX=16;
+  constexpr int RX_BATCH_MAX=64;
   unsigned char data[RX_BATCH_MAX][2048]{};
   alignas(cmsghdr) unsigned char ancillary[RX_BATCH_MAX][256]{};
   sockaddr_in peer[RX_BATCH_MAX]{};
   iovec buffers[RX_BATCH_MAX]{};
   mmsghdr messages[RX_BATCH_MAX]{};
-  const int slots=batch ? RX_BATCH_MAX : 1;
+  const int slots=batch ? batch_size : 1;
   for (int i=0;i<slots;++i) {
     buffers[i].iov_base=data[i]; buffers[i].iov_len=sizeof(data[i]);
     messages[i].msg_hdr.msg_iov=&buffers[i]; messages[i].msg_hdr.msg_iovlen=1;

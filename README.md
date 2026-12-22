@@ -2,6 +2,7 @@
 
 A reproducible Linux networking lab for investigating **routing failures, packet-processing backpressure, and the latency/CPU cost of design choices**. It combines read-only routing-state capture, fault reproduction, and a small C++17 UDP data path. The aim is to explain *why* a failure happens, not to claim HFT-grade latency from loopback measurements.
 
+**2026-12-21 scale update:** [10M real TCP handshakes and application acknowledgments; 100M real UDP sends and 99.97M received; 1,250 endpoint fault/control cases](docs/LOCAL_SCALE_20261221.md). FRR remains blocked.
 ## Dynamic BGP validation (2026-11-17)
 
 Real FRR/Containerlab BGP failover **has not been executed in this development environment**. A new [nine-trial local campaign with an independent evidence gate](docs/FRR_LIVE_CAMPAIGN.md) turns that gap into a reproducible operator procedure. The existing Linux static-route fault experiment must not be described as dynamic BGP reconvergence.

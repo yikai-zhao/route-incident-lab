@@ -1,0 +1,121 @@
+{
+  "scope": "localhost TCP with one-byte application acknowledgment; abortive client close; fresh independent listener cases, not route failures or FRR",
+  "attempts": 10000000,
+  "handshakes": 10000000,
+  "application_acks": 10000000,
+  "server_greetings": 10000000,
+  "episodes": 4,
+  "correct": 4,
+  "fault_episodes": 0,
+  "control_episodes": 4,
+  "fault_correct": 0,
+  "false_alarms": 0,
+  "predictions": [
+    {
+      "case": 0,
+      "label": "healthy",
+      "prediction": "healthy",
+      "attempts": 2500000,
+      "errors": {},
+      "handshakes": 2500000
+    },
+    {
+      "case": 1,
+      "label": "healthy",
+      "prediction": "healthy",
+      "attempts": 2500000,
+      "errors": {},
+      "handshakes": 2500000
+    },
+    {
+      "case": 2,
+      "label": "healthy",
+      "prediction": "healthy",
+      "attempts": 2500000,
+      "errors": {},
+      "handshakes": 2500000
+    },
+    {
+      "case": 3,
+      "label": "healthy",
+      "prediction": "healthy",
+      "attempts": 2500000,
+      "errors": {},
+      "handshakes": 2500000
+    }
+  ],
+  "trials": [
+    {
+      "mode": "healthy",
+      "attempts": 2500000,
+      "completed": 2500000,
+      "handshakes": 2500000,
+      "application_acks": 2500000,
+      "server_accepted": 2500000,
+      "server_greetings": 2500000,
+      "server_errors": 0,
+      "peak_inflight": 256,
+      "seconds": 41.6436,
+      "p99_ack_us_floor_capped_100ms": 5438,
+      "p999_ack_us_floor_capped_100ms": 14890,
+      "peak_rss_kib": 13824,
+      "errors": {},
+      "raw_sha256": "88c0122934000e783e3d16e024583fbc95d6c55bef4c3257bd270f9d98e4c510",
+      "raw_file": "00000.tsv"
+    },
+    {
+      "mode": "healthy",
+      "attempts": 2500000,
+      "completed": 2500000,
+      "handshakes": 2500000,
+      "application_acks": 2500000,
+      "server_accepted": 2500000,
+      "server_greetings": 2500000,
+      "server_errors": 0,
+      "peak_inflight": 256,
+      "seconds": 41.4307,
+      "p99_ack_us_floor_capped_100ms": 5142,
+      "p999_ack_us_floor_capped_100ms": 11259,
+      "peak_rss_kib": 13824,
+      "errors": {},
+      "raw_sha256": "537403c4582ebbcec12f57325a2730784acebf27bf10e4a6e9cdfbfed004685a",
+      "raw_file": "00001.tsv"
+    },
+    {
+      "mode": "healthy",
+      "attempts": 2500000,
+      "completed": 2500000,
+      "handshakes": 2500000,
+      "application_acks": 2500000,
+      "server_accepted": 2500000,
+      "server_greetings": 2500000,
+      "server_errors": 0,
+      "peak_inflight": 256,
+      "seconds": 41.6064,
+      "p99_ack_us_floor_capped_100ms": 5000,
+      "p999_ack_us_floor_capped_100ms": 9769,
+      "peak_rss_kib": 13824,
+      "errors": {},
+      "raw_sha256": "6349798807f88f0b008055c63788e1ef44a42725f0d1f1d8185e50af352ec2b5",
+      "raw_file": "00002.tsv"
+    },
+    {
+      "mode": "healthy",
+      "attempts": 2500000,
+      "completed": 2500000,
+      "handshakes": 2500000,
+      "application_acks": 2500000,
+      "server_accepted": 2500000,
+      "server_greetings": 2500000,
+      "server_errors": 0,
+      "peak_inflight": 256,
+      "seconds": 41.0921,
+      "p99_ack_us_floor_capped_100ms": 5016,
+      "p999_ack_us_floor_capped_100ms": 9990,
+      "peak_rss_kib": 13824,
+      "errors": {},
+      "raw_sha256": "63934c643a80cc565ee59545b09a4fbb30ad04baaac1866c916ec7f029dec105",
+      "raw_file": "00003.tsv"
+    }
+  ]
+}

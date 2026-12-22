@@ -1,0 +1,9 @@
+Tue Dec 22 01:23:36 UTC 2026
+CapEff:	0000000000000000
+bgpd not found
+zebra not found
+docker not found
+sudo not found
+Cannot open netlink socket: Operation not permitted
+Cannot open netlink socket: Operation not permitted
+Cannot open netlink socket: Operation not permitted
